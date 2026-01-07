@@ -1,0 +1,223 @@
+@ Snake Game
+📝 Mis Notas del "Proyecto Snake" (Lo que he aprendido)
+1. El Canvas: Nuestro Lienzo en Blanco
+¿Qué es?: Imagina que el canvas es un tablero de dibujo vacío.
+
+¿Para qué sirve?: Sin él, no hay juego. Es el espacio físico donde le decimos a JavaScript: "Dibuja aquí".
+
+Truco: Usamos getContext("2d") porque es como decirle al navegador: "Saca los lápices para dibujar en 2D".
+
+2. Las Variables: El Cerebro del Juego
+tamanoCuadro: Es la unidad de medida. Si vale 20, todo en el juego se mueve de 20 en 20. Es como los cuadritos de un cuaderno de matemáticas; así nada queda "flotando" a medias.
+
+serpiente: Es una lista (array) de coordenadas. La serpiente no es un solo objeto, es una fila de cuadritos que se siguen unos a otros.
+
+direccion: Es lo que evita que la serpiente se quede quieta. Si x es 20, se mueve a la derecha; si y es -20, sube.
+
+3. El Movimiento: La Magia de "Quitar y Poner"
+unshift: Esto pone una cabeza nueva adelante.
+
+pop: Esto borra el último trozo de la cola.
+
+La lógica: Para que parezca que la serpiente camina, lo que hacemos es ponerle una cabeza nueva y quitarle la cola. ¡Es un truco visual!. Pero si come comida, no usamos el pop, y así la serpiente se hace más larga.
+
+4. Eventos: La Conexión con el Teclado
+addEventListener("keydown"): Es como dejar a alguien vigilando la puerta. En cuanto tocas una tecla, este "vigilante" avisa al código para que cambie la dirección.
+
+El "No te mates solo": Usamos condiciones como && direccion.y === 0 para que, si vas hacia arriba, no puedas darle hacia abajo de golpe y morderte a ti mismo.
+
+5. El Corazón: setInterval
+¿Qué hace?: Repite tu función de dibujar una y otra vez (cada 100 milisegundos).
+
+Sin esto: El juego sería una foto estática. El setInterval es lo que le da "vida" y hace que parezca una película en movimiento.
+
+⚠️ Mis "Cagadas" (Errores que no debo repetir)
+¡Ojo con las Mayúsculas!: JavaScript es muy tiquismiquis. No es lo mismo getElementById (bien) que getElementByid (mal). Si fallas una mayúscula, el código se rompe y no te dice ni por qué.
+
+Las Llaves { }: Son como cajas. Si cierras la caja de la función dibujar antes de tiempo, lo que dejes fuera no se pintará nunca.
+
+Ortografía de Código: Palabras como true o setInterval tienen que estar perfectas. Escribir tue o sefInterval es como intentar arrancar un coche sin motor: simplemente no va a pasar nada.
+
+
+
+
+Codigo:
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Snake Game - Mis Notas</title>
+    
+    <style>
+        /* ==========================================
+           2. DISEÑO (styles.css)
+           La capa de pintura para que se vea bien.
+           ========================================== */
+        body {
+            background-color: black; /* El fondo oscuro para que resalten los colores */
+            display: flex;           /* Flexbox: nos ayuda a centrar cosas fácilmente */
+            flex-direction: column;  /* Alinea el contenido en columna */
+            align-items: center;     /* Centra horizontalmente */
+            justify-content: center; /* Centra verticalmente */
+            height: 95vh;           /* Ocupa casi toda la altura de la pantalla */
+            margin: 0;
+            color: white;
+            font-family: sans-serif;
+        }
+
+        canvas {
+            border: 5px solid white;    /* El "muro" del juego para saber dónde chocamos */
+            background-color: #111;     /* Un gris muy oscuro para el tablero */
+            box-shadow: 0 0 20px white; /* Un brillo para que se vea más moderno */
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Mi Primer Juego: Snake</h1>
+    <canvas id="juego" width="400" height="400"></canvas>
+
+    <script>
+        /* ==========================================
+           3. LÓGICA (app.js)
+           El cerebro que mueve todo.
+           ========================================== */
+
+        // CONEXIÓN: Buscamos el lienzo y el "pincel" (ctx)
+        const canvas = document.getElementById("juego"); 
+        const ctx = canvas.getContext("2d"); // "2d" porque es un juego plano
+
+        // AJUSTES: El tamaño de cada cuadrito (la rejilla)
+        let tamanoCuadro = 20; 
+
+        // LA SERPIENTE: Una lista de puntos. Empezamos en el centro (200, 200)
+        let serpiente = [
+            { x: 10 * tamanoCuadro, y: 10 * tamanoCuadro }
+        ];
+
+        // MOVIMIENTO: Empieza quieta (0). x:20 sería derecha, y:20 sería abajo.
+        let direccion = { x: 0, y: 0 };
+        let setIntervalId; // Aquí guardamos el "latido" para poder pararlo al morir
+
+        // COMIDA: Aparece en un lugar al azar usando matemáticas
+        // Math.random (0 a 1) * 20 columnas = número entre 0 y 20
+        // Math.floor quita los decimales para que sea un cuadro exacto
+        let comida = {
+            x: Math.floor(Math.random() * 20) * tamanoCuadro,
+            y: Math.floor(Math.random() * 20) * tamanoCuadro
+        };
+
+        // FUNCIÓN DIBUJAR: Se encarga de mostrar todo en pantalla
+        function dibujar() {
+            // Primero: Pintamos el fondo negro para "limpiar" el rastro anterior
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Segundo: Pintamos la comida (roja)
+            ctx.fillStyle = "red";
+            ctx.fillRect(comida.x, comida.y, tamanoCuadro, tamanoCuadro);
+
+            // Tercero: Pintamos cada parte de la serpiente (verde)
+            ctx.fillStyle = "green";
+            serpiente.forEach(segmento => {
+                ctx.fillRect(segmento.x, segmento.y, tamanoCuadro, tamanoCuadro);
+            });
+        }
+
+        // CONTROL: Escuchamos cuando presionas las flechas
+        document.addEventListener("keydown", (event) => {
+            // "&& direccion.y === 0" evita que si vas arriba, bajes de golpe (suicidio)
+            if (event.key === "ArrowUp" && direccion.y === 0) {
+                direccion = { x: 0, y: -tamanoCuadro };
+            } else if (event.key === "ArrowDown" && direccion.y === 0) {
+                direccion = { x: 0, y: tamanoCuadro };
+            } else if (event.key === "ArrowLeft" && direccion.x === 0) {
+                direccion = { x: -tamanoCuadro, y: 0 };
+            } else if (event.key === "ArrowRight" && direccion.x === 0) {
+                direccion = { x: tamanoCuadro, y: 0 };
+            }
+        });
+
+        // FUNCIÓN MOVER: La lógica de avanzar y comer
+        function moverSerpiente() {
+            // Creamos una "Cabeza nueva" basada en la dirección actual
+            const nuevaCabeza = {
+                x: serpiente[0].x + direccion.x,
+                y: serpiente[0].y + direccion.y
+            };
+
+            // Ponemos la cabeza nueva al principio de la lista
+            serpiente.unshift(nuevaCabeza);
+
+            // ¿Ha comido? Si la cabeza está sobre la comida...
+            if (nuevaCabeza.x === comida.x && nuevaCabeza.y === comida.y) {
+                // Generamos nueva comida y NO quitamos la cola (así crece)
+                comida = {
+                    x: Math.floor(Math.random() * 20) * tamanoCuadro,
+                    y: Math.floor(Math.random() * 20) * tamanoCuadro
+                };
+            } else {
+                // Si no ha comido, quitamos el último cuadrito (el pop)
+                // Esto hace que la serpiente parezca que avanza en vez de estirarse
+                serpiente.pop();
+            }
+        }
+
+        // VERIFICAR: ¿Hemos chocado?
+        function verificar() {
+            const cabeza = serpiente[0];
+
+            // 1. ¿Chocó con las paredes?
+            if (cabeza.x < 0 || cabeza.x >= canvas.width || cabeza.y < 0 || cabeza.y >= canvas.height) {
+                return detenerJuego();
+            }
+
+            // 2. ¿Chocó con su propio cuerpo? (Revisamos desde el segundo cuadro)
+            for (let i = 1; i < serpiente.length; i++) {
+                if (cabeza.x === serpiente[i].x && cabeza.y === serpiente[i].y) {
+                    return detenerJuego();
+                }
+            }
+            return false;
+        }
+
+        function detenerJuego() {
+            clearInterval(setIntervalId); // Paramos el motor
+            alert("¡GAME OVER!");
+            location.reload(); // Reinicia la página para volver a jugar
+            return true;
+        }
+
+        // EL BUCLE: La función que une todo
+        function bucleJuego() {
+            if (verificar()) return; // Si chocamos, salimos
+            moverSerpiente();        // Calculamos posición
+            dibujar();               // Pintamos
+        }
+
+        // MOTOR: Arranca el juego. Se ejecuta cada 100 milisegundos.
+        // ¡Ojo con la T mayúscula en setInterval!
+        setIntervalId = setInterval(bucleJuego, 100);
+
+    </script>
+</body>
+</html>
+
+estilo de styles.css
+
+body {
+    background-color: #222;    /* Fondo oscuro para no cansar la vista */
+    display: flex;             /* Activa el modo de alineación flexible */
+    flex-direction: column;    /* Pone el título arriba y el juego abajo */
+    align-items: center;       /* Centra todo horizontalmente */
+    justify-content: center;   /* Centra todo verticalmente */
+    height: 100vh;             /* Usa toda la altura de la ventana */
+    margin: 0;
+    color: white;              /* Letras blancas */
+    font-family: sans-serif;   /* Letra limpia sin adornos */
+}
+
+canvas {
+    border: 5px solid #fff;    /* El muro blanco para ver los límites */
+    box-shadow: 0 0 20px #000; /* Una sombra para que resalte */
+}
